@@ -1,0 +1,16 @@
+build/
+backup/
+.DS_Store
+*.swp
+*.log
+.env
+*-key
+*-token
+focus-guard.json
+focus-log.jsonl
+pomodoro.json
+pomodoro-state.json
+beeminder-queue.json
+beeminder-reminder.json
+audio-cache/
+agents/
