@@ -5,6 +5,7 @@ import AVFoundation
 import Cocoa
 import CryptoKit
 import Foundation
+import ServiceManagement
 import UniformTypeIdentifiers
 
 // MARK: - Models
@@ -1350,10 +1351,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AVAudioPlayerDelegate 
     func applicationDidFinishLaunching(_ notification: Notification) {
         TetherPaths.ensureDataDirs()
         DispatchQueue.global(qos: .utility).async { _ = ToolLocator.loginPath }   // warm up off the main thread
+        // No saved timer state yet = the very first launch.
+        let firstLaunch = !FileManager.default.fileExists(atPath: pomoStatePath)
         loadConfig()
         pomoRemainingSec = TimeInterval(config.focusMinutes * 60)
         setupFocusGuard()
-        restorePomoState()
+        if firstLaunch {
+            manualMode = .pomodoro   // something to do right away, even with no coding agents around
+        } else {
+            restorePomoState()
+        }
         loadSprites()
         setupWindow()
         setupMousePassthroughMonitors()
@@ -1367,6 +1374,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AVAudioPlayerDelegate 
         updatePomodoroAndMusicUI()
         syncFocusGuard()
         syncPauseLimit(announce: false)
+
+        if firstLaunch {
+            savePomoState()
+            showNoticeSequence([
+                (L10n.t("welcome.1"), .exclaim, 5),
+                (L10n.t("welcome.2"), .question, 6),
+            ], style: .done, initialDelay: 0.8)
+        } else if let problem = focusGuard.settingsError {
+            showNotice(problem, pose: .backspace, duration: 7, style: .error)
+        }
 
         Timer.scheduledTimer(withTimeInterval: 0.22, repeats: true) { [weak self] _ in
             self?.tick()
@@ -1896,6 +1913,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AVAudioPlayerDelegate 
         menu.addItem(submenu("menu.language", langItems))
 
         menu.addItem(NSMenuItem.separator())
+        menu.addItem(item("menu.login", #selector(toggleLaunchAtLogin), on: SMAppService.mainApp.status == .enabled))
+        menu.addItem(item("menu.about", #selector(showAbout)))
         menu.addItem(item("menu.quit", #selector(quitApp), key: "q"))
 
         return menu
@@ -2164,6 +2183,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AVAudioPlayerDelegate 
         updatePomodoroAndMusicUI()
     }
 
+    @objc private func toggleLaunchAtLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled {
+                try service.unregister()
+                showNotice(L10n.t("login.off"), pose: .question, duration: 3, style: .normal)
+            } else {
+                try service.register()
+                if service.status == .requiresApproval {
+                    showNotice(L10n.t("login.approve"), pose: .question, duration: 6, style: .attention)
+                    SMAppService.openSystemSettingsLoginItems()
+                } else {
+                    showNotice(L10n.t(isInApplicationsFolder ? "login.on" : "login.on_move"),
+                               pose: .exclaim, duration: isInApplicationsFolder ? 3 : 6, style: .done)
+                }
+            }
+        } catch {
+            showNotice(L10n.t("login.failed", ["error": error.localizedDescription]), pose: .backspace, duration: 6, style: .error)
+        }
+        rebuildMenu()
+    }
+
+    /// Login items remember the app's path: one inside build/ stops working when that folder is cleaned.
+    private var isInApplicationsFolder: Bool {
+        Bundle.main.bundlePath.hasPrefix("/Applications/")
+            || Bundle.main.bundlePath.hasPrefix(FileManager.default.homeDirectoryForCurrentUser.path + "/Applications/")
+    }
+
+    @objc private func showAbout() {
+        NSApp.activate(ignoringOtherApps: true)
+        let credits = NSMutableAttributedString(string: L10n.t("about.credits") + "\n",
+                                                attributes: [.font: NSFont.systemFont(ofSize: 11)])
+        credits.append(NSAttributedString(string: "github.com/SylZ25/tether-pet", attributes: [
+            .font: NSFont.systemFont(ofSize: 11),
+            .link: URL(string: "https://github.com/SylZ25/tether-pet") as Any,
+        ]))
+        let centered = NSMutableParagraphStyle()
+        centered.alignment = .center
+        credits.addAttribute(.paragraphStyle, value: centered, range: NSRange(location: 0, length: credits.length))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    }
+
     @objc private func quitApp() {
         NSApplication.shared.terminate(nil)
     }
@@ -2261,6 +2322,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AVAudioPlayerDelegate 
         }
         focusGuard.onStatsChanged = { [weak self] in
             self?.rebuildMenu()
+        }
+        focusGuard.onSettingsProblem = { [weak self] line, isError in
+            self?.showNotice(line, pose: isError ? .backspace : .exclaim, duration: isError ? 7 : 3.5,
+                             style: isError ? .error : .done)
         }
         focusGuard.beeminder.shouldSuppressNudge = { [weak self] in
             guard let self = self else { return false }
@@ -2542,12 +2607,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, AVAudioPlayerDelegate 
         openInEditor(path)
     }
 
+    /// Opens in whatever the user picked for .json files (VS Code, BBEdit…); TextEdit only as a last resort,
+    /// because its smart quotes break JSON (the loader repairs those, but better not to need it).
     private func openInEditor(_ path: String) {
-        guard let textEdit = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.TextEdit") else {
-            NSWorkspace.shared.open(URL(fileURLWithPath: path))
-            return
+        let url = URL(fileURLWithPath: path)
+        if NSWorkspace.shared.urlForApplication(toOpen: url) != nil {
+            NSWorkspace.shared.open(url)
+        } else if let textEdit = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.TextEdit") {
+            NSWorkspace.shared.open([url], withApplicationAt: textEdit, configuration: NSWorkspace.OpenConfiguration())
         }
-        NSWorkspace.shared.open([URL(fileURLWithPath: path)], withApplicationAt: textEdit, configuration: NSWorkspace.OpenConfiguration())
     }
 
     private func skipPomodoroPhase() {

@@ -93,21 +93,66 @@ struct FocusGuardSettings: Codable {
         )
     }
 
+    enum LoadResult {
+        case missing
+        /// `repairedQuotes`: the file only parsed after turning “smart quotes” back into plain ones.
+        case ok(FocusGuardSettings, repairedQuotes: Bool)
+        /// The file can't be used; the message says where (shown to the user).
+        case broken(String)
+    }
+
     /// Defaults overlaid with whatever keys the file has, so older/partial files keep working.
-    static func load(from path: String) -> FocusGuardSettings {
-        let defaults = FocusGuardSettings()
-        guard let data = FileManager.default.contents(atPath: path),
-              let user = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let defData = try? JSONEncoder().encode(defaults),
+    /// A file with a mistake is reported, never silently replaced by the defaults.
+    static func load(from path: String) -> LoadResult {
+        guard let data = FileManager.default.contents(atPath: path) else { return .missing }
+        if data.isEmpty { return .broken(L10n.t("settings.empty")) }
+        switch parse(data) {
+        case let .success(s):
+            return .ok(s, repairedQuotes: false)
+        case let .failure(problem):
+            // TextEdit and friends like to turn " into “ ”: try once with them put back.
+            if let text = String(data: data, encoding: .utf8), text.contains("“") || text.contains("”"),
+               case let .success(s) = parse(Data(text.replacingOccurrences(of: "“", with: "\"")
+                                                    .replacingOccurrences(of: "”", with: "\"").utf8)) {
+                return .ok(s, repairedQuotes: true)
+            }
+            return .broken(problem.message)
+        }
+    }
+
+    private struct ParseProblem: Error { let message: String }
+
+    private static func parse(_ data: Data) -> Swift.Result<FocusGuardSettings, ParseProblem> {
+        let user: [String: Any]
+        do {
+            guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                return .failure(ParseProblem(message: L10n.t("settings.not_object")))
+            }
+            user = obj
+        } catch {
+            // NSDebugDescription reads like "Badly formed object around line 5, column 3."
+            let debug = (error as NSError).userInfo["NSDebugDescription"] as? String ?? ""
+            if let r = debug.range(of: #"line (\d+)"#, options: .regularExpression) {
+                let line = debug[r].replacingOccurrences(of: "line ", with: "")
+                return .failure(ParseProblem(message: L10n.t("settings.syntax_line", ["line": line])))
+            }
+            return .failure(ParseProblem(message: L10n.t("settings.syntax")))
+        }
+        guard let defData = try? JSONEncoder().encode(FocusGuardSettings()),
               var merged = (try? JSONSerialization.jsonObject(with: defData)) as? [String: Any] else {
-            return defaults
+            return .failure(ParseProblem(message: L10n.t("settings.syntax")))
         }
         for (k, v) in user { merged[k] = v }
-        if let mergedData = try? JSONSerialization.data(withJSONObject: merged),
-           let s = try? JSONDecoder().decode(FocusGuardSettings.self, from: mergedData) {
-            return s
+        do {
+            let mergedData = try JSONSerialization.data(withJSONObject: merged)
+            return .success(try JSONDecoder().decode(FocusGuardSettings.self, from: mergedData))
+        } catch let DecodingError.typeMismatch(_, ctx), let DecodingError.valueNotFound(_, ctx),
+                let DecodingError.keyNotFound(_, ctx), let DecodingError.dataCorrupted(ctx) {
+            let key = ctx.codingPath.first?.stringValue ?? "?"
+            return .failure(ParseProblem(message: L10n.t("settings.bad_value", ["key": key])))
+        } catch {
+            return .failure(ParseProblem(message: L10n.t("settings.syntax")))
         }
-        return defaults
     }
 
     func save(to path: String) {
@@ -206,10 +251,9 @@ final class FocusGuard {
         apiKeyPath = "\(dir)/api-key"
         debugLogPath = "\(dir)/focus-guard-debug.log"
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        settings = FocusGuardSettings.load(from: settingsPath)
-        settings.save(to: settingsPath)   // write out any new keys so they can be edited
-        settingsMtime = Self.mtime(settingsPath)
+        settings = FocusGuardSettings()
         beeminder = Beeminder(dir: dir)
+        reloadSettings(writeNewKeys: true)
         beeminder.onProblem = { [weak self] line in self?.onSay?(line, .question, 6, .error) }
         syncBeeminder()
         beeminder.flush()
@@ -220,8 +264,28 @@ final class FocusGuard {
         beeminder.goal = settings.beeminderGoal.trimmingCharacters(in: .whitespaces)
     }
 
-    func reloadSettings() {
-        settings = FocusGuardSettings.load(from: settingsPath)
+    /// Why focus-guard.json can't be used right now (nil = fine). The last good settings stay in use meanwhile.
+    private(set) var settingsError: String?
+    /// Called when the file breaks or gets fixed: the line to show, and whether it is an error.
+    var onSettingsProblem: ((String, Bool) -> Void)?
+
+    func reloadSettings(writeNewKeys: Bool = false) {
+        let wasBroken = settingsError != nil
+        switch FocusGuardSettings.load(from: settingsPath) {
+        case .missing:
+            settingsError = nil
+            settings.save(to: settingsPath)
+        case let .ok(s, repairedQuotes):
+            settings = s
+            settingsError = nil
+            // Fill in keys added by newer versions, or undo smart quotes, so the file stays editable.
+            if writeNewKeys || repairedQuotes { settings.save(to: settingsPath) }
+            if repairedQuotes { onSettingsProblem?(L10n.t("settings.quotes_fixed"), false) }
+            else if wasBroken { onSettingsProblem?(L10n.t("settings.fixed"), false) }
+        case let .broken(problem):
+            if settingsError != problem { onSettingsProblem?(problem, true) }
+            settingsError = problem
+        }
         settingsMtime = Self.mtime(settingsPath)
         syncBeeminder()
     }
@@ -243,11 +307,17 @@ final class FocusGuard {
         ((try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
     }
 
+    /// Changes a setting from the menu. While the file has a mistake the change only lives in memory:
+    /// saving would throw away the user's half-finished edit.
     func updateSettings(_ change: (inout FocusGuardSettings) -> Void) {
         reloadSettings()
         change(&settings)
-        settings.save(to: settingsPath)
-        settingsMtime = Self.mtime(settingsPath)
+        if let problem = settingsError {
+            onSettingsProblem?(L10n.t("settings.not_saved", ["problem": problem]), true)
+        } else {
+            settings.save(to: settingsPath)
+            settingsMtime = Self.mtime(settingsPath)
+        }
         syncBeeminder()
     }
 

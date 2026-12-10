@@ -66,6 +66,7 @@
 - **丰富小细节**：状态小气泡开关、3 档尺寸（`140px` / `180px` / `220px`）、动作预览、戳桌宠随机互动。
 - **Bring Your Own Character（外置皮肤热重载）**：把 6 张透明 PNG 丢进 `~/.tether/sprites/`，菜单点一下「重新加载皮肤」立即换皮，无需重新编译。再放一个 `lines.json` 就能连台词和性格一起换。
 - **中文 / English**：默认跟随系统语言，菜单「语言 Language」里可随时切换。
+- **开机自动启动**：菜单里点一下即可（用的是 macOS 自带的登录项，建议先安装到「应用程序」）。
 
 ---
 
@@ -168,7 +169,7 @@ Tether 内置了一套极简几何默认桌宠。想换成你喜欢的任何角�
 
 | 文件 | 用途 |
 | --- | --- |
-| `~/.tether/focus-guard.json` | 摸鱼 App（Bundle ID）、网站规则、宽限时间、大模型接口与模型名、Beeminder 阈值、快捷指令名、额外浏览器、监视的 Agent 文件夹。菜单「专注防摸鱼 → 编辑设置（JSON）…」可直接打开，保存后两秒内生效。示例见 [`examples/focus-guard.example.json`](examples/focus-guard.example.json)。 |
+| `~/.tether/focus-guard.json` | 摸鱼 App（Bundle ID）、网站规则、宽限时间、大模型接口与模型名、Beeminder 阈值、快捷指令名、额外浏览器、监视的 Agent 文件夹。菜单「专注防摸鱼 → 编辑设置（JSON）…」可直接打开，保存后两秒内生效。写错也不会冲掉你的规则：Tether 会沿用上次能用的设置、告诉你第几行有错，中文弯引号会自动改回来。示例见 [`examples/focus-guard.example.json`](examples/focus-guard.example.json)。 |
 | `~/.tether/api-key` | 可选，OpenAI / DeepSeek / OpenRouter 的 API Key（权限 `0600`）。连本地 Ollama 时无需设置。 |
 | `~/.tether/beeminder-token` | 可选，Beeminder 认证 Token（权限 `0600`）。 |
 | `~/.tether/pomodoro.json` | 番茄钟时长、本地音乐目录、音量与播放偏好，以及语言、桌宠尺寸、气泡 / 穿透开关和窗口位置。 |

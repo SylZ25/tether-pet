@@ -125,6 +125,13 @@ enum L10n {
         "menu.size_small": "Size: Small (140px)", "menu.size_medium": "Size: Medium (180px)",
         "menu.size_large": "Size: Large (220px)",
         "menu.language": "Language", "menu.lang_auto": "Follow System",
+        "menu.login": "Launch at Login", "menu.about": "About Tether",
+        "login.on": "Tether will start when you log in",
+        "login.on_move": "Login item added — move Tether.app to Applications first, or it stops working when build/ is cleaned",
+        "login.off": "Tether won't start at login anymore",
+        "login.approve": "Allow Tether in System Settings → General → Login Items",
+        "login.failed": "Couldn't change the login item: {error}",
+        "about.credits": "A desktop companion that keeps you on task.",
         "menu.quit": "Quit Tether",
 
         // Pomodoro settings & playlist menus
@@ -137,9 +144,21 @@ enum L10n {
         "custom.title": "Custom Pomodoro Durations", "custom.info": "Minutes for focus / short break / long break:",
         "btn.save": "Save", "btn.cancel": "Cancel", "btn.start": "Start",
 
+        // Settings file
+        "settings.syntax_line": "focus-guard.json has a mistake on line {line} — still using the last working settings",
+        "settings.syntax": "focus-guard.json has a mistake — still using the last working settings",
+        "settings.not_object": "focus-guard.json should be one { … } object — still using the last working settings",
+        "settings.bad_value": "focus-guard.json: \"{key}\" has the wrong kind of value — still using the last working settings",
+        "settings.empty": "focus-guard.json is empty — still using the last working settings",
+        "settings.not_saved": "Not saved: {problem}",
+        "settings.fixed": "Settings file fixed and reloaded",
+        "settings.quotes_fixed": "Turned “smart quotes” in focus-guard.json back into plain quotes",
+
         // Pet lines
         "poke": ["Hey! Ready to lock in?", "Need a quick break or starting a round?",
                  "Stay tethered — you've got this!", "Did you drink water yet?", "Eyes on the task!"],
+        "welcome.1": "Hi, I'm Tether! Hover the card below and hit Start Focus.",
+        "welcome.2": "Everything else lives in the menu bar icon ↗ — click me any time.",
         "notice.autostart_cancelled": "Auto-start cancelled",
         "notice.allowed": "Won't nag about {label} this round",
         "notice.pause_limit": "Pauses last up to {n} min, then the timer carries on",
@@ -274,6 +293,13 @@ enum L10n {
         "menu.size_small": "尺寸：小（140px）", "menu.size_medium": "尺寸：中（180px）",
         "menu.size_large": "尺寸：大（220px）",
         "menu.language": "语言 Language", "menu.lang_auto": "跟随系统",
+        "menu.login": "开机自动启动", "menu.about": "关于 Tether",
+        "login.on": "以后登录时会自动打开 Tether",
+        "login.on_move": "已加入登录项。建议先把 Tether.app 挪进「应用程序」，否则清理 build/ 后会失效",
+        "login.off": "已取消开机自动启动",
+        "login.approve": "请在 系统设置 → 通用 → 登录项 里允许 Tether",
+        "login.failed": "设置登录项失败：{error}",
+        "about.credits": "帮你专注的桌面小伙伴。",
         "menu.quit": "退出 Tether",
 
         "pomo.preset_classic": "25 / 5 分钟（经典）", "pomo.preset_deep": "50 / 10 分钟（深度专注）",
@@ -285,7 +311,18 @@ enum L10n {
         "custom.title": "自定义番茄钟时长", "custom.info": "按「专注 / 短休 / 长休」顺序填写分钟数：",
         "btn.save": "保存", "btn.cancel": "取消", "btn.start": "开始",
 
+        "settings.syntax_line": "focus-guard.json 第 {line} 行有错，先沿用上次能用的设置",
+        "settings.syntax": "focus-guard.json 格式有错，先沿用上次能用的设置",
+        "settings.not_object": "focus-guard.json 应该是一个 { … } 对象，先沿用上次能用的设置",
+        "settings.bad_value": "focus-guard.json 里「{key}」的值类型不对，先沿用上次能用的设置",
+        "settings.empty": "focus-guard.json 是空的，先沿用上次能用的设置",
+        "settings.not_saved": "没有保存：{problem}",
+        "settings.fixed": "设置文件已修好并重新加载",
+        "settings.quotes_fixed": "已把 focus-guard.json 里的中文弯引号改回英文直引号",
+
         "poke": ["准备开工了吗？", "要休息一下，还是开始一轮？", "稳住，你可以的！", "今天喝水了吗？", "盯住手上的任务！"],
+        "welcome.1": "你好，我是 Tether！把鼠标移到下面的卡片上，点「开始专注」。",
+        "welcome.2": "其他设置都在右上角菜单栏图标里 ↗，随时可以戳我。",
         "notice.autostart_cancelled": "已取消自动开始",
         "notice.allowed": "本轮不再提醒 {label}",
         "notice.pause_limit": "暂停最多 {n} 分钟，到点自动继续",

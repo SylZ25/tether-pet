@@ -66,6 +66,7 @@ Most productivity tools fail ADHD brains in two ways:
 - **Polished Customization**: Toggle status bubbles, switch between 3 sizes (`140px` / `180px` / `220px`), preview poses, or poke the pet for quick reactions.
 - **Bring Your Own Character**: Drop 6 transparent PNGs into `~/.tether/sprites/` and hit **Reload Sprites** — no rebuild needed. Add a `lines.json` to give the character its own voice.
 - **English & 中文**: Follows the macOS language by default; switch any time from the menu (**Language**).
+- **Launch at Login**: one click in the menu bar menu (uses macOS's own login items; install into `/Applications` first).
 
 ---
 
@@ -168,7 +169,7 @@ All local data and settings live in `~/.tether/` (created on first launch; set `
 
 | File | Purpose |
 | --- | --- |
-| `~/.tether/focus-guard.json` | Distracting apps (Bundle IDs), site lists, grace periods, LLM endpoint/model, Beeminder thresholds, Shortcuts names, extra browsers, watched agent folders. Open it from **Focus Guard → Edit Settings (JSON)…**; saved edits apply within a couple of seconds. See [`examples/focus-guard.example.json`](examples/focus-guard.example.json). |
+| `~/.tether/focus-guard.json` | Distracting apps (Bundle IDs), site lists, grace periods, LLM endpoint/model, Beeminder thresholds, Shortcuts names, extra browsers, watched agent folders. Open it from **Focus Guard → Edit Settings (JSON)…**; saved edits apply within a couple of seconds. A typo never wipes your rules: Tether keeps the last working settings, tells you which line is wrong, and fixes “smart quotes” on its own. See [`examples/focus-guard.example.json`](examples/focus-guard.example.json). |
 | `~/.tether/api-key` | Optional API key (`chmod 600`) for OpenAI / DeepSeek / OpenRouter. Not needed for local Ollama. |
 | `~/.tether/beeminder-token` | Optional Beeminder auth token (`chmod 600`). |
 | `~/.tether/pomodoro.json` | Timer durations, music directory, volume, playback preferences, plus language, pet size, bubble / click-through and window position. |
