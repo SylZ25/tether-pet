@@ -73,7 +73,7 @@ Most productivity tools fail ADHD brains in two ways:
 ## Quick Start
 
 ### Requirements
-- macOS 13.0+
+- macOS 13.0+ on Apple silicon or Intel (one universal app runs on both)
 - Xcode Command Line Tools (`xcode-select --install`)
 
 ### Build & Run
@@ -91,6 +91,8 @@ To install into `/Applications/Tether.app`:
 ./build.sh --install
 open /Applications/Tether.app
 ```
+
+`./build.sh` builds a universal app (Apple silicon + Intel), which takes about twice as long; add `--native` to build only for your own Mac while developing.
 
 > **Permissions**: On your first focus round with a browser open, macOS will prompt for Automation permission so Tether can read the active tab URL & title. Tether never reads browser tabs outside of active focus rounds.
 

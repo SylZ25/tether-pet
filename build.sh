@@ -1,16 +1,38 @@
 #!/bin/bash
 # Build Tether.app from src/*.swift and bundle default sprites.
-#   ./build.sh            Build into build/Tether.app
-#   ./build.sh --install  Build and install into /Applications/Tether.app
+#   ./build.sh            Universal build (Apple silicon + Intel) into build/Tether.app
+#   ./build.sh --native   Only this Mac's architecture (faster while developing)
+#   ./build.sh --install  Build and install into /Applications/Tether.app (combine freely)
 set -euo pipefail
 cd "$(dirname "$0")"
 
+INSTALL=0
+ARCHS="arm64 x86_64"
+for arg in "$@"; do
+  case "$arg" in
+    --install) INSTALL=1 ;;
+    --native) ARCHS="$(uname -m)" ;;
+    *) echo "unknown option: $arg" >&2; exit 2 ;;
+  esac
+done
+
+MIN_MACOS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' Info.plist)"
 OUT="build/Tether.app"
 rm -rf build
-mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources/sprites"
+mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources/sprites" build/obj
 
-swiftc -swift-version 5 -O src/*.swift -o "$OUT/Contents/MacOS/Tether" \
-  -framework Cocoa -framework AVFoundation -framework UniformTypeIdentifiers -framework ServiceManagement
+SLICES=()
+for arch in $ARCHS; do
+  echo "Compiling $arch…"
+  # The Command Line Tools ship one back-deployment library without an Intel slice; the linker
+  # skips it harmlessly (nothing here needs it), so that one warning is filtered out.
+  swiftc -swift-version 5 -O -target "$arch-apple-macos$MIN_MACOS" src/*.swift -o "build/obj/Tether-$arch" \
+    -framework Cocoa -framework AVFoundation -framework UniformTypeIdentifiers -framework ServiceManagement \
+    2> >(grep -v 'libswiftCompatibilityPacks' >&2)
+  SLICES+=("build/obj/Tether-$arch")
+done
+lipo -create "${SLICES[@]}" -output "$OUT/Contents/MacOS/Tether"
+rm -rf build/obj
 
 cp Info.plist "$OUT/Contents/Info.plist"
 cp sprites/*.png "$OUT/Contents/Resources/sprites/"
@@ -27,9 +49,9 @@ iconutil -c icns "$ICONSET" -o "$OUT/Contents/Resources/AppIcon.icns"
 rm -rf "$ICONSET" build/icon-src.png
 
 codesign --force --sign - --identifier com.tetherpet.Tether "$OUT"
-echo "Built: $PWD/$OUT"
+echo "Built: $PWD/$OUT ($(lipo -archs "$OUT/Contents/MacOS/Tether"))"
 
-if [ "${1:-}" = "--install" ]; then
+if [ "$INSTALL" = 1 ]; then
   if [ -d /Applications/Tether.app ]; then
     rm -rf /Applications/Tether.app.prev
     mv /Applications/Tether.app /Applications/Tether.app.prev

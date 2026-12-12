@@ -73,7 +73,7 @@
 ## 快速开始
 
 ### 环境要求
-- macOS 13.0+
+- macOS 13.0+，Apple 芯片和 Intel 都支持（同一个 universal app 两种 Mac 都能运行）
 - Xcode Command Line Tools（`xcode-select --install`）
 
 ### 编译并运行
@@ -91,6 +91,8 @@ open build/Tether.app
 ./build.sh --install
 open /Applications/Tether.app
 ```
+
+`./build.sh` 默认编出 universal 版本（Apple 芯片 + Intel），耗时大约是单架构的两倍；开发时加 `--native` 只编本机架构，会快一些。
 
 > **关于权限**：首次在打开浏览器时开始专注，macOS 会弹窗请求自动化（Automation）权限，仅用于在专注倒计时期间读取当前标签页网址与标题。
 
