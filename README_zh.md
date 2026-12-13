@@ -6,26 +6,26 @@
 
 ---
 
-## 为什么做 Tether？
+## WHY Tether？
 
 大多数效率工具对 ADHD 都有两个致命问题：
 1. **离开视线就彻底忘掉**（Object Permanence）——窗口一最小化，大脑几秒就忘了自己在专注。
-2. **一刀切拦截不好用**——把 YouTube、B站、知乎全封了没法查资料；不封又很容易顺手刷走两小时。
+2. **一刀切拦截不好用**——把 YouTube、B站、知乎全封了没法查资料；不封又很容易顺手刷上两小时。
 
-**Tether** 常驻在你的 macOS 桌面上，采用纯原生 Swift + Cocoa 编写，零第三方依赖、不打包 Electron、无需 `sudo`、不改 `/etc/hosts`。
+**Tether** 常驻在你的 macOS 桌面上，采用纯原生 Swift + Cocoa 编写，零第三方依赖。
 
 ---
 
 ## 完整功能一览
 
 ### 1. 专注防摸鱼（Focus Guard）
-- **摸鱼 App 自动收起（5 秒提醒 → 30 秒强制收起）**：开始专注时立刻自动隐藏黑名单里的社交与娱乐客户端（默认内置 Discord、Telegram、WhatsApp、Slack、Messages、微信、QQ、Steam、B站客户端，可通过 Bundle ID 自由增删）。专注期间如果手滑切回去，停留 **5 秒**（`appGraceSec`）弹出气泡警告；如果赖着不走满 **30 秒**（`appHideAfterSec`），Tether 会直接强制把窗口再次收起隐藏（不会强杀进程丢草稿，但你就是刷不成）。
-- **游戏自动识别**：自动识别 Steam 库（`/steamapps/`）及 App Store `games` 分类下的游戏，无需手动一个个加黑名单。
+- **摸鱼 App 自动收起（5 秒提醒 → 30 秒强制收起）**：开始专注时立刻自动隐藏黑名单里的社交与娱乐客户端（默认内置 Discord、Telegram、WhatsApp、Slack、Messages、微信、QQ、Steam、B站客户端，可通过 Bundle ID 自由增删）。专注期间如果手滑切回去，停留 **5 秒**（`appGraceSec`）弹出气泡警告；如果停留在该页面满 **30 秒**（`appHideAfterSec`），Tether 会直接强制把窗口再次收起隐藏。
+- **游戏自动识别**：自动识别 Steam 库（`/steamapps/`）及 App Store `games` 分类下的游戏。
 - **零插件浏览器标签页监控**：仅在专注期间通过 AppleScript 读取 **Chrome / Safari / Edge / Brave / Vivaldi / Arc / Chromium** 当前标签页的网址与标题，无需安装任何浏览器扩展。其他 Chromium 内核浏览器可以按 Bundle ID 加进 `extraChromiumBrowsers`。
 - **三层网站分类 + AI 实时判题**：
   - **纯娱乐黑名单**（X/Twitter、Reddit、Instagram、TikTok、小红书、微博、抖音、Netflix、Twitch 等）：短宽限期后直接提醒。
-  - **灰色网站**（YouTube、B站、知乎）：首页直接算摸鱼；具体视频/文章页停留超过 20 秒后，结合你开局填写的「本轮任务」调用大模型判断是否相关。
-  - **未知网站**：停留超过 60 秒自动判题。
+  - **灰色网站**（YouTube、B站、知乎）：首页算作摸鱼；具体视频/文章页停留超过 20 秒后，结合开局填写的「本轮任务」调用大模型判断是否相关。
+  - **未知网站**：停留超过 60 秒自动调用大模型判断。
   - **多种大模型后端**：支持任意 OpenAI 兼容接口（**OpenAI / DeepSeek / OpenRouter**）、**本地 Ollama**（免费离线，免填 API Key）以及本地 **Claude CLI**。
 - **20 秒内点击申诉**：查资料被误判？收到提醒后 20 秒内点一下桌宠，即可本轮放行该 App 或网站，并撤回溜号次数与时间。
 - **专注复盘与本地日志**：每轮结束播报溜号次数、耗时和主要分心来源，并自动追加写入 `~/.tether/focus-log.jsonl`。
@@ -35,14 +35,14 @@
 - **防跑路连播机制**：
   - 专注结束自动进入休息（`autoStartBreak`）；
   - 休息结束 10 秒倒计时自动开启下一轮专注（`autoStartFocus`，点击桌宠可取消）；
-  - 限制单次暂停时长（`pauseMaxMin`，默认 5 分钟后自动恢复，防止一暂停人就没了）。
+  - 限制单次暂停时长（`pauseMaxMin`，默认 5 分钟后自动恢复）。
 - **macOS 快捷指令联动**：专注开始、暂停、结束时自动触发 `Tether Focus On` / `Tether Focus Off` 快捷指令，轻松同步苹果全家桶的「专注模式」（静音通知、隐藏手机社交软件页）。
 - **灵活计时预设**：内置经典 25/5、深度 50/10 等预设，支持自定义时长、长休间隔与提示音开关。
 
 ### 3. Beeminder 防作弊深度联动
 
 > **什么是 [Beeminder](https://www.beeminder.com)？**
-> Beeminder 是一个带**真金白银赌注**的目标追踪工具。你为某个习惯（比如每天完成几个番茄钟）设定一条持续上升的进度“红线”，只要按时打卡保持在红线之上就完全免费；一旦偷懒掉出红线（derail），系统会自动从你绑定的信用卡扣款，而且每次脱轨罚金还会翻倍（$5 → $10 → $30 → …）。Tether 与 Beeminder 深度联动，让每轮专注都有真实的压迫感，同时替你堵住“挂机刷番茄”的作弊漏洞。
+> Beeminder 是一个带**真金白银赌注**的目标追踪工具。为某个习惯（例如每天完成几个番茄钟）设定一条持续上升的进度“红线”，只要按时打卡保持在红线之上就完全免费；一旦偷懒掉出红线（derail），系统会自动从你绑定的信用卡扣款，且每次脱轨罚金翻倍（$5 → $10 → $30 → …）。Tether 与 Beeminder 深度联动，让每轮专注都有真实的压迫感，同时替你堵住“挂机刷番茄”的作弊漏洞。
 
 - **严格达标上报**：只有满足最短专注时长（`beeminderMinRoundMin`）且溜号时间低于上限（`beeminderMaxSlipMin`）的轮次才会自动上报 `+1`。
 - **防挂机检测**：自动连播的轮次会通过 `CGEventSource` 检测键鼠空闲时长，如果人不在电脑前超过一半时间则不计入打卡。
@@ -55,7 +55,7 @@
 - **丰富音频格式**：原生支持 `MP3`、`M4A`、`WAV`、`FLAC`、`AAC`、`AIFF`、`ALAC`、`CAF`、`MP4`，并支持缓存转码播放 `OGG`、`OPUS`、`WEBM`、`WMA`。
 - **完整播控**：歌单选择弹窗、可拖动进度条、音量条、列表循环 / 单曲循环 / 随机播放，以及「休息时自动暂停音乐」开关。
 
-### 5. AI 编程 Agent 实时监控看板
+### 5. AI Agent 实时监控看板
 - **独立监控模式 + 番茄钟侧边看板**：可同时监控任意多个编程 Agent；在番茄钟模式下，有 Agent 活跃时侧边会自动浮现极简玻璃态 `AGENTS` 状态盒，全部空闲时自动隐藏。
 - **内置 hook，不需要 Node**：`Tether hook <agent> <event>` 负责写入状态。Claude Code 在菜单里点一下就能拿到配置（见[编程 Agent](#编程-agent)）；其他工具写一个小 JSON 文件即可；没有 hook 的 Agent（默认 Codex）通过监视会话文件夹识别。
 - **多状态直观反馈**：实时区分 *思考中*、*工作中/打字*、*等你确认*、*出错了*、*已搞定*，同步联动桌宠表情动作。
@@ -73,7 +73,7 @@
 ## 快速开始
 
 ### 环境要求
-- macOS 13.0+，Apple 芯片和 Intel 都支持（同一个 universal app 两种 Mac 都能运行）
+- macOS 13.0+，Apple 芯片和 Intel 均受支持
 - Xcode Command Line Tools（`xcode-select --install`）
 
 ### 编译并运行
